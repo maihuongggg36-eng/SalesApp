@@ -1,56 +1,95 @@
 ﻿using System;
-using System.Drawing;
+using System.Data;
 using System.Windows.Forms;
-using SalesApp;
 
-public partial class Form2 : Form
+namespace SalesApp.UI
 {
-    private Label lblProduct, lblPrice, lblFinalPrice;
-    private CheckBox chkVip;
-    private Button btnThanhToan;
-
-    private decimal originalPrice;
-    private IDiscountPlugin activePlugin; // Chứa plugin đang sử dụng
-
-    // Constructor nhận dữ liệu từ Form 1
-    public Form2(string productName, decimal price)
+    public partial class Form2 : Form
     {
-        this.Text = "Chi tiết Đơn hàng";
-        this.Size = new Size(350, 250);
-        this.originalPrice = price;
+        private DataTable bangThuoc;
 
-        // UI Setup
-        lblProduct = new Label() { Text = "Sản phẩm: " + productName, Location = new Point(20, 20), AutoSize = true };
-        lblPrice = new Label() { Text = "Giá gốc: " + price.ToString("N0") + " VNĐ", Location = new Point(20, 50), AutoSize = true };
-        chkVip = new CheckBox() { Text = "Sử dụng Plugin giảm giá VIP (-10%)", Location = new Point(20, 80), AutoSize = true };
-        lblFinalPrice = new Label() { Text = "Thành tiền: " + price.ToString("N0") + " VNĐ", Location = new Point(20, 120), AutoSize = true, ForeColor = Color.Red, Font = new Font(this.Font, FontStyle.Bold) };
-        btnThanhToan = new Button() { Text = "Thanh toán", Location = new Point(120, 160), Size = new Size(100, 30) };
-
-        this.Controls.Add(lblProduct);
-        this.Controls.Add(lblPrice);
-        this.Controls.Add(chkVip);
-        this.Controls.Add(lblFinalPrice);
-        this.Controls.Add(btnThanhToan);
-
-        // Sự kiện
-        chkVip.CheckedChanged += ChkVip_CheckedChanged;
-        btnThanhToan.Click += (s, e) => { MessageBox.Show("Thanh toán thành công!", "Thông báo"); this.Close(); };
-    }
-
-    private void ChkVip_CheckedChanged(object sender, EventArgs e)
-    {
-        if (chkVip.Checked)
+        public Form2()
         {
-            // LOAD PLUGIN: Nếu check, nạp plugin VIP
-            activePlugin = new VipCustomerPlugin();
-            decimal newPrice = activePlugin.CalculateDiscount(originalPrice);
-            lblFinalPrice.Text = "Thành tiền: " + newPrice.ToString("N0") + " VNĐ";
+            InitializeComponent();
         }
-        else
+
+        private void Form2_Load(object sender, EventArgs e)
         {
-            // GỠ PLUGIN: Hủy plugin, trở về giá gốc
-            activePlugin = null;
-            lblFinalPrice.Text = "Thành tiền: " + originalPrice.ToString("N0") + " VNĐ";
+            // Khởi tạo bảng dữ liệu lưu trữ thông tin thuốc
+            bangThuoc = new DataTable();
+            bangThuoc.Columns.Add("Tên Thuốc", typeof(string));
+            bangThuoc.Columns.Add("Giá Thuốc (VNĐ)", typeof(decimal));
+
+            // ĐỒNG BỘ: Nạp dữ liệu từ kho chung của Form 1 vào Form 2 để hiển thị
+            foreach (var thuoc in Form1.KhoThuocChung)
+            {
+                bangThuoc.Rows.Add(thuoc.Key, thuoc.Value);
+            }
+
+            // Gán dữ liệu vào DataGridView
+            dgvKhoThuoc.DataSource = bangThuoc;
+
+            // Điều chỉnh kích thước cột cho dễ nhìn
+            dgvKhoThuoc.Columns[0].Width = 200;
+            dgvKhoThuoc.Columns[1].Width = 150;
+        }
+
+        private void btnLuuThuoc_Click(object sender, EventArgs e)
+        {
+            string tenThuoc = txtTenThuoc.Text.Trim();
+
+            if (string.IsNullOrEmpty(tenThuoc))
+            {
+                MessageBox.Show("Vui lòng nhập tên thuốc!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (!decimal.TryParse(txtGiaThuoc.Text, out decimal giaThuoc) || giaThuoc < 0)
+            {
+                MessageBox.Show("Giá thuốc không hợp lệ. Vui lòng nhập số tiền dương!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            // Kiểm tra xem thuốc đã có trong kho chung chưa để tránh trùng lặp
+            if (Form1.KhoThuocChung.ContainsKey(tenThuoc))
+            {
+                MessageBox.Show("Loại thuốc này đã tồn tại trong kho!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // ĐỒNG BỘ: Thêm thuốc mới vào Kho chung của hệ thống ở Form 1
+            Form1.KhoThuocChung.Add(tenThuoc, giaThuoc);
+
+            // Thêm thuốc vào danh sách hiển thị trên bảng của Form 2
+            bangThuoc.Rows.Add(tenThuoc, giaThuoc);
+
+            // Xóa rỗng ô nhập liệu để nhập tiếp
+            txtTenThuoc.Clear();
+            txtGiaThuoc.Clear();
+            txtTenThuoc.Focus();
+        }
+
+        private void btnXoaThuoc_Click(object sender, EventArgs e)
+        {
+            // Kiểm tra xem có đang chọn dòng nào hợp lệ để xóa không (bỏ qua dòng trắng dưới cùng)
+            if (dgvKhoThuoc.CurrentRow != null && !dgvKhoThuoc.CurrentRow.IsNewRow)
+            {
+                // Lấy tên thuốc từ cột đầu tiên của dòng được chọn
+                string tenThuoc = dgvKhoThuoc.CurrentRow.Cells[0].Value.ToString();
+
+                // ĐỒNG BỘ: Xóa thuốc khỏi Kho chung của hệ thống ở Form 1
+                if (Form1.KhoThuocChung.ContainsKey(tenThuoc))
+                {
+                    Form1.KhoThuocChung.Remove(tenThuoc);
+                }
+
+                // Xóa khỏi bảng hiển thị của Form 2
+                dgvKhoThuoc.Rows.RemoveAt(dgvKhoThuoc.CurrentRow.Index);
+            }
+            else
+            {
+                MessageBox.Show("Vui lòng chọn một loại thuốc trong danh sách để xóa.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
     }
 }

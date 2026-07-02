@@ -1,50 +1,96 @@
 ﻿using System;
-using System.Drawing;
+using System.Collections.Generic;
 using System.Windows.Forms;
-using SalesApp;
 
-public partial class Form1 : Form
+namespace SalesApp.UI
 {
-    private DataGridView dgvProducts;
-    private Label lblTitle;
-    private DatabaseHelper dbHelper;
-
-    public Form1()
+    public partial class Form1 : Form
     {
-        // Phần thiết kế Giao diện (Thường nằm ở file .Designer.cs)
-        this.Text = "Ứng dụng bán hàng - Danh sách sản phẩm";
-        this.Size = new Size(500, 300);
+        private decimal tongGiaThuoc = 0;
 
-        lblTitle = new Label() { Text = "Kích đúp vào sản phẩm để mua hàng", Location = new Point(10, 10), AutoSize = true };
-        dgvProducts = new DataGridView() { Location = new Point(10, 40), Size = new Size(460, 200), SelectionMode = DataGridViewSelectionMode.FullRowSelect, ReadOnly = true };
+        // Tạo một kho thuốc dùng chung (Mock Database) để cả Form 1 và Form 2 có thể truy cập
+        public static Dictionary<string, decimal> KhoThuocChung = new Dictionary<string, decimal>();
 
-        this.Controls.Add(lblTitle);
-        this.Controls.Add(dgvProducts);
-
-        // Khởi tạo Logic
-        dbHelper = new DatabaseHelper();
-        LoadData();
-
-        // Sự kiện tích hợp giao diện (Chuyển dữ liệu sang Form 2)
-        dgvProducts.CellDoubleClick += DgvProducts_CellDoubleClick;
-    }
-
-    private void LoadData()
-    {
-        dgvProducts.DataSource = dbHelper.GetAllProducts();
-    }
-
-    private void DgvProducts_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
-    {
-        if (e.RowIndex >= 0)
+        public Form1()
         {
-            // Lấy dữ liệu từ dòng được chọn
-            string productName = dgvProducts.Rows[e.RowIndex].Cells["ProductName"].Value.ToString();
-            decimal price = Convert.ToDecimal(dgvProducts.Rows[e.RowIndex].Cells["Price"].Value);
+            InitializeComponent();
+            KhoiTaoDuLieuKho();
+        }
 
-            // TÍCH HỢP GIAO DIỆN: Truyền dữ liệu từ Form 1 sang Form 2
-            Form2 frmOrder = new Form2(productName, price);
-            frmOrder.ShowDialog();
+        private void KhoiTaoDuLieuKho()
+        {
+            // Nạp một số loại thuốc cơ bản ban đầu nếu kho đang trống
+            if (KhoThuocChung.Count == 0)
+            {
+                KhoThuocChung.Add("Paracetamol 500mg", 35000);
+                KhoThuocChung.Add("Amoxicillin 250mg", 45000);
+                KhoThuocChung.Add("Vitamin C", 20000);
+            }
+        }
+
+        // Sự kiện này chạy mỗi khi Form 1 được hiện lên (bao gồm cả khi vừa đóng Form 2)
+        private void Form1_Activated(object sender, EventArgs e)
+        {
+            // Làm mới lại danh sách ComboBox để cập nhật thuốc mới nếu có thêm từ Form 2
+            cboChonThuoc.Items.Clear();
+            foreach (var thuoc in KhoThuocChung)
+            {
+                cboChonThuoc.Items.Add($"{thuoc.Key} - {thuoc.Value:N0} VNĐ");
+            }
+
+            if (cboChonThuoc.Items.Count > 0)
+            {
+                cboChonThuoc.SelectedIndex = 0;
+            }
+        }
+
+        private void btnThemThuoc_Click(object sender, EventArgs e)
+        {
+            if (cboChonThuoc.SelectedItem == null)
+            {
+                MessageBox.Show("Vui lòng chọn một loại thuốc từ danh sách!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Lấy chuỗi đã chọn và thêm vào đơn
+            string luaChon = cboChonThuoc.SelectedItem.ToString();
+            lstDanhSachThuoc.Items.Add(luaChon);
+
+            // Bóc tách tên thuốc để dò giá trị trong kho chung
+            string tenThuoc = luaChon.Split('-')[0].Trim();
+            if (KhoThuocChung.ContainsKey(tenThuoc))
+            {
+                tongGiaThuoc += KhoThuocChung[tenThuoc];
+            }
+
+            CapNhatGiaThuoc();
+        }
+
+        private void btnXuatDonThuoc_Click(object sender, EventArgs e)
+        {
+            if (lstDanhSachThuoc.Items.Count == 0)
+            {
+                MessageBox.Show("Đơn thuốc hiện đang trống. Vui lòng thêm thuốc trước khi xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            MessageBox.Show($"Đã xuất đơn thuốc thành công!\nTổng thanh toán: {tongGiaThuoc:N0} VNĐ", "Quản Lý Tiệm Thuốc", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            // Xóa trắng đơn hàng sau khi xuất
+            lstDanhSachThuoc.Items.Clear();
+            tongGiaThuoc = 0;
+            CapNhatGiaThuoc();
+        }
+
+        private void CapNhatGiaThuoc()
+        {
+            lblGiaThuoc.Text = $"Tổng Giá Thuốc: {tongGiaThuoc:N0} VNĐ";
+        }
+
+        private void btnMoKhoThuoc_Click(object sender, EventArgs e)
+        {
+            Form2 formKhoThuoc = new Form2();
+            formKhoThuoc.ShowDialog();
         }
     }
 }
