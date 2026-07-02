@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 using SalesApp.Plugins;
@@ -8,53 +9,19 @@ namespace SalesApp.UI
 {
     public partial class Form1 : Form
     {
+        // Kho thuốc chung dùng làm dữ liệu dự phòng nếu mất kết nối SQL
         public static Dictionary<string, decimal> KhoThuocChung = new Dictionary<string, decimal>();
-        private List<decimal> danhSachGiaThuocTrongDon = new List<decimal>();
 
-        // Khai báo trực tiếp các biến giao diện để dập tắt lỗi CS0103
-        private ComboBox cmbThuoc;
-        private ListBox lstDonThuoc;
-        private CheckBox chkGiamGia;
-        private Label lblTongGia;
+        // THÊM MỚI: Biến static (toàn cục) lưu trữ doanh thu theo từng ngày
+        public static Dictionary<string, decimal> DoanhThuTheoNgay = new Dictionary<string, decimal>();
+
+        private List<decimal> danhSachGiaThuocTrongDon = new List<decimal>();
 
         public Form1()
         {
             InitializeComponent();
-
-            // Hàm mới: Tự động tìm và liên kết công cụ trên giao diện vào mã code
-            LienKetGiaoDienTuDong();
-
-            // Cấu hình giao diện chuẩn: nền trắng, chữ đen, viền đen (không dùng màu xám)
             ApplyBlackAndWhiteTheme();
-
-            KhoiTaoDuLieuMau();
-        }
-
-        private void LienKetGiaoDienTuDong()
-        {
-            // Quét toàn bộ các công cụ bạn đã kéo thả trên Form để tự động gán vào biến tương ứng
-            foreach (Control ctrl in this.Controls)
-            {
-                if (ctrl is ComboBox cb)
-                {
-                    cmbThuoc = cb;
-                }
-                else if (ctrl is ListBox lb)
-                {
-                    lstDonThuoc = lb;
-                }
-                else if (ctrl is CheckBox chk)
-                {
-                    chkGiamGia = chk;
-                    // Tự động gắn sự kiện tính tiền khi tích chọn giảm giá
-                    chkGiamGia.CheckedChanged -= chkGiamGia_CheckedChanged;
-                    chkGiamGia.CheckedChanged += chkGiamGia_CheckedChanged;
-                }
-                else if (ctrl is Label lbl && (lbl.Text.Contains("Tổng") || lbl.Text.Contains("VNĐ") || lbl.Text.Contains("0")))
-                {
-                    lblTongGia = lbl;
-                }
-            }
+            LoadDuLieu();
         }
 
         private void ApplyBlackAndWhiteTheme()
@@ -76,39 +43,70 @@ namespace SalesApp.UI
             }
         }
 
-        private void KhoiTaoDuLieuMau()
+        private void LoadDuLieu()
+        {
+            cboChonThuoc.Items.Clear();
+
+            // YÊU CẦU ĐỀ THI: Tích hợp Cơ sở dữ liệu (CSDL)
+            try
+            {
+                DatabaseHelper dbHelper = new DatabaseHelper();
+                DataTable dt = dbHelper.GetAllProducts();
+
+                if (dt != null && dt.Rows.Count > 0)
+                {
+                    // Nếu kết nối CSDL thành công, lấy dữ liệu từ SQL
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        string ten = row["ProductName"].ToString();
+                        decimal gia = Convert.ToDecimal(row["Price"]);
+                        cboChonThuoc.Items.Add(new ThuocItem(ten, gia));
+                        if (!KhoThuocChung.ContainsKey(ten)) KhoThuocChung.Add(ten, gia);
+                    }
+                }
+                else
+                {
+                    LoadDuLieuDuPhong(); // Fallback nếu bảng trống
+                }
+            }
+            catch
+            {
+                // Nếu lỗi kết nối CSDL (chưa tạo DB), tự động dùng dữ liệu giả lập để không bị crash
+                LoadDuLieuDuPhong();
+            }
+
+            if (cboChonThuoc.Items.Count > 0)
+                cboChonThuoc.SelectedIndex = 0;
+        }
+
+        private void LoadDuLieuDuPhong()
         {
             if (KhoThuocChung.Count == 0)
             {
-                KhoThuocChung.Add("Paracetamol 500mg", 35000m);
-                KhoThuocChung.Add("Amoxicillin 250mg", 45000m);
-                KhoThuocChung.Add("Vitamin C", 20000m);
+                KhoThuocChung.Add("Panadol Extra", 180000m);
+                KhoThuocChung.Add("Decolgen", 90000m);
+                KhoThuocChung.Add("Vitamin C 500mg", 40000m);
+                KhoThuocChung.Add("Thuốc ho Bảo Thanh", 45000m);
             }
 
-            if (cmbThuoc != null)
+            foreach (var item in KhoThuocChung)
             {
-                cmbThuoc.Items.Clear();
-                foreach (var item in KhoThuocChung)
-                {
-                    cmbThuoc.Items.Add(new ThuocItem(item.Key, item.Value));
-                }
-
-                if (cmbThuoc.Items.Count > 0)
-                    cmbThuoc.SelectedIndex = 0;
+                cboChonThuoc.Items.Add(new ThuocItem(item.Key, item.Value));
             }
         }
 
         private void btnThemThuoc_Click(object sender, EventArgs e)
         {
-            if (cmbThuoc != null && lstDonThuoc != null && cmbThuoc.SelectedItem is ThuocItem selectedThuoc)
+            if (cboChonThuoc.SelectedItem is ThuocItem selectedThuoc)
             {
-                lstDonThuoc.Items.Add($"{selectedThuoc.TenThuoc} - {selectedThuoc.GiaThuoc:N0} VNĐ");
+                lstDanhSachThuoc.Items.Add($"{selectedThuoc.TenThuoc} - {selectedThuoc.GiaThuoc:N0} VNĐ");
                 danhSachGiaThuocTrongDon.Add(selectedThuoc.GiaThuoc);
                 TinhTongTien();
             }
         }
 
-        private void chkGiamGia_CheckedChanged(object sender, EventArgs e)
+        // Sự kiện khi tích chọn các Checkbox Plugin
+        private void CheckBoxPlugin_CheckedChanged(object sender, EventArgs e)
         {
             TinhTongTien();
         }
@@ -123,19 +121,26 @@ namespace SalesApp.UI
 
             decimal tongTienPhaiTra = tongTienGoc;
 
-            if (chkGiamGia != null && chkGiamGia.Checked)
+            // YÊU CẦU ĐỀ THI: Tích hợp Plugin (Giảm giá)
+            // 1. Áp dụng Plugin Lễ Hội (Trừ đi tiền giảm)
+            if (chkFestival != null && chkFestival.Checked)
             {
-                IDiscountPlugin discountPlugin = new FestivalDiscountPlugin();
-                decimal tienDuocGiam = discountPlugin.CalculateDiscount(tongTienGoc);
-                tongTienPhaiTra = tongTienGoc - tienDuocGiam;
+                IDiscountPlugin festivalPlugin = new FestivalDiscountPlugin();
+                decimal tienDuocGiam = festivalPlugin.CalculateDiscount(tongTienGoc);
+                tongTienPhaiTra = tongTienPhaiTra - tienDuocGiam;
             }
 
-            if (lblTongGia != null)
+            // 2. Áp dụng Plugin VIP (Tính theo giá sau chiết khấu)
+            if (chkVip != null && chkVip.Checked)
             {
-                lblTongGia.Text = $"Tổng Giá Thuốc: {tongTienPhaiTra:N0} VNĐ";
+                IDiscountPlugin vipPlugin = new VipCustomerPlugin();
+                tongTienPhaiTra = vipPlugin.CalculateDiscount(tongTienPhaiTra);
             }
+
+            lblGiaThuoc.Text = $"Tổng Giá Thuốc: {tongTienPhaiTra:N0} VNĐ";
         }
 
+        // YÊU CẦU ĐỀ THI: Tích hợp Plugin (Báo cáo)
         private void btnBaoCao_Click(object sender, EventArgs e)
         {
             IReportPlugin reportPlugin = new RevenueReportPlugin();
@@ -151,12 +156,31 @@ namespace SalesApp.UI
                 return;
             }
 
-            MessageBox.Show("Xuất đơn thuốc thành công!",
+            // TÍNH TOÁN VÀ LƯU DOANH THU THỰC TẾ TRƯỚC KHI XÓA ĐƠN
+            decimal tongTienDonHang = 0m;
+            foreach (decimal gia in danhSachGiaThuocTrongDon) tongTienDonHang += gia;
+
+            if (chkFestival != null && chkFestival.Checked)
+                tongTienDonHang -= new FestivalDiscountPlugin().CalculateDiscount(tongTienDonHang);
+
+            if (chkVip != null && chkVip.Checked)
+                tongTienDonHang = new VipCustomerPlugin().CalculateDiscount(tongTienDonHang);
+
+            // Ghi nhận doanh thu vào biến tĩnh của hệ thống theo ngày hôm nay
+            string ngayHienTai = DateTime.Now.ToString("dd/MM/yyyy");
+            if (DoanhThuTheoNgay.ContainsKey(ngayHienTai))
+                DoanhThuTheoNgay[ngayHienTai] += tongTienDonHang;
+            else
+                DoanhThuTheoNgay.Add(ngayHienTai, tongTienDonHang);
+
+            MessageBox.Show($"Xuất đơn thuốc thành công!\nDoanh thu ghi nhận: {tongTienDonHang:N0} VNĐ",
                             "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            if (lstDonThuoc != null) lstDonThuoc.Items.Clear();
+            // Reset UI sau khi xuất đơn
+            lstDanhSachThuoc.Items.Clear();
             danhSachGiaThuocTrongDon.Clear();
-            if (chkGiamGia != null) chkGiamGia.Checked = false;
+            if (chkVip != null) chkVip.Checked = false;
+            if (chkFestival != null) chkFestival.Checked = false;
             TinhTongTien();
         }
 
@@ -164,7 +188,14 @@ namespace SalesApp.UI
         {
             Form2 form2 = new Form2();
             form2.ShowDialog();
-            KhoiTaoDuLieuMau();
+
+            // Cập nhật lại list combobox từ KhoThuocChung sau khi đóng Form2
+            cboChonThuoc.Items.Clear();
+            foreach (var item in KhoThuocChung)
+            {
+                cboChonThuoc.Items.Add(new ThuocItem(item.Key, item.Value));
+            }
+            if (cboChonThuoc.Items.Count > 0) cboChonThuoc.SelectedIndex = 0;
         }
 
         private void Form1_Activated(object sender, EventArgs e)

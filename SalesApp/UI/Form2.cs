@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Data;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace SalesApp.UI
@@ -21,9 +24,13 @@ namespace SalesApp.UI
             bangThuoc.Columns.Add("Giá Thuốc (VNĐ)", typeof(decimal));
 
             // ĐỒNG BỘ: Nạp dữ liệu từ kho chung của Form 1 vào Form 2 để hiển thị
-            foreach (var thuoc in Form1.KhoThuocChung)
+            // Chú ý: Đảm bảo bên Form1 bạn đã khai báo: public static Dictionary<string, decimal> KhoThuocChung = new Dictionary<string, decimal>();
+            if (Form1.KhoThuocChung != null)
             {
-                bangThuoc.Rows.Add(thuoc.Key, thuoc.Value);
+                foreach (var thuoc in Form1.KhoThuocChung)
+                {
+                    bangThuoc.Rows.Add(thuoc.Key, thuoc.Value);
+                }
             }
 
             // Gán dữ liệu vào DataGridView
@@ -32,6 +39,10 @@ namespace SalesApp.UI
             // Điều chỉnh kích thước cột cho dễ nhìn
             dgvKhoThuoc.Columns[0].Width = 200;
             dgvKhoThuoc.Columns[1].Width = 150;
+
+            // --- THÊM TÍNH NĂNG PLUGIN ---
+            // Gọi hàm tự động tạo nút Plugin trên Form2
+            TaoNutGoiPlugin();
         }
 
         private void btnLuuThuoc_Click(object sender, EventArgs e)
@@ -90,6 +101,71 @@ namespace SalesApp.UI
             {
                 MessageBox.Show("Vui lòng chọn một loại thuốc trong danh sách để xóa.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        // ==============================================================
+        // PHẦN CODE TÍCH HỢP PLUGIN
+        // ==============================================================
+        private void TaoNutGoiPlugin()
+        {
+            Button btnPlugin = new Button();
+            btnPlugin.Text = "Xuất Excel (Plugin)";
+            // Căn tọa độ nằm dưới nút Xóa Thuốc
+            btnPlugin.Location = new Point(btnXoaThuoc.Location.X, btnXoaThuoc.Location.Y + 45);
+            btnPlugin.Size = btnXoaThuoc.Size;
+            btnPlugin.FlatStyle = FlatStyle.Flat;
+            btnPlugin.BackColor = Color.LightYellow;
+            btnPlugin.Click += BtnPlugin_Click;
+
+            this.Controls.Add(btnPlugin);
+        }
+
+        private void BtnPlugin_Click(object sender, EventArgs e)
+        {
+            string pluginPath = Path.Combine(Application.StartupPath, "Plugins");
+            if (!Directory.Exists(pluginPath))
+            {
+                MessageBox.Show("Chưa có thư mục 'Plugins' trong bin/Debug. Vui lòng tạo và bỏ file DLL vào đó.", "Thông báo");
+                return;
+            }
+
+            string[] dllFiles = Directory.GetFiles(pluginPath, "*.dll");
+            if (dllFiles.Length == 0)
+            {
+                MessageBox.Show("Không tìm thấy Plugin nào trong thư mục Plugins.", "Thông báo");
+                return;
+            }
+
+            bool isRun = false;
+            foreach (string file in dllFiles)
+            {
+                try
+                {
+                    Assembly assembly = Assembly.LoadFrom(file);
+                    foreach (Type type in assembly.GetTypes())
+                    {
+                        // Kiểm tra class có interface IPlugin không
+                        if (type.GetInterface("IPlugin") != null)
+                        {
+                            dynamic plugin = Activator.CreateInstance(type);
+                            plugin.Execute(this); // Gọi plugin chạy
+                            isRun = true;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Lỗi load Plugin: " + ex.Message);
+                }
+            }
+
+            if (!isRun) MessageBox.Show("Các file DLL trong thư mục Plugins không hợp lệ.");
+        }
+
+        // Hàm này cho phép file Plugin DLL lấy được dữ liệu bảng thuốc
+        public DataGridView LayDuLieuBangThuoc()
+        {
+            return dgvKhoThuoc;
         }
     }
 }

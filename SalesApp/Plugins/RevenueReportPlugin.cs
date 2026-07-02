@@ -43,13 +43,25 @@ namespace SalesApp.Plugins
             gridView.DefaultCellStyle.SelectionForeColor = Color.Black;
             gridView.AdvancedCellBorderStyle.All = DataGridViewAdvancedCellBorderStyle.Single;
 
-            // Thêm cột cho đơn thuốc
+            // Thêm cột cho bảng doanh thu
             gridView.Columns.Add("Ngay", "Ngày xuất đơn thuốc");
             gridView.Columns.Add("DoanhThu", "Doanh thu (VNĐ)");
 
-            // Dữ liệu mô phỏng
-            gridView.Rows.Add("01/07/2026", "15,000,000");
-            gridView.Rows.Add("02/07/2026", "22,500,000");
+            // LẤY DỮ LIỆU ĐỘNG TỪ BỘ NHỚ HỆ THỐNG
+            // Kiểm tra xem đã có hóa đơn nào được xuất chưa
+            if (SalesApp.UI.Form1.DoanhThuTheoNgay.Count > 0)
+            {
+                // Nếu có, duyệt qua tất cả doanh thu đã lưu và in ra
+                foreach (var item in SalesApp.UI.Form1.DoanhThuTheoNgay)
+                {
+                    gridView.Rows.Add(item.Key, item.Value.ToString("N0"));
+                }
+            }
+            else
+            {
+                // Nếu cửa hàng chưa bán được đơn nào
+                gridView.Rows.Add(DateTime.Now.ToString("dd/MM/yyyy"), "0");
+            }
 
             // Căn chỉnh độ rộng cột
             gridView.Columns[0].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;

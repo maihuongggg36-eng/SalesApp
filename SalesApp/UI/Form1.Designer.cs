@@ -24,6 +24,9 @@
             this.lblGiaThuoc = new System.Windows.Forms.Label();
             this.lstDanhSachThuoc = new System.Windows.Forms.ListBox();
             this.btnMoKhoThuoc = new System.Windows.Forms.Button();
+            this.chkVip = new System.Windows.Forms.CheckBox();
+            this.chkFestival = new System.Windows.Forms.CheckBox();
+            this.btnBaoCao = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // lblChonThuoc
@@ -54,9 +57,9 @@
             this.btnThemThuoc.BackColor = System.Drawing.Color.DodgerBlue;
             this.btnThemThuoc.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnThemThuoc.ForeColor = System.Drawing.Color.Black;
-            this.btnThemThuoc.Location = new System.Drawing.Point(93, 293);
+            this.btnThemThuoc.Location = new System.Drawing.Point(38, 293);
             this.btnThemThuoc.Name = "btnThemThuoc";
-            this.btnThemThuoc.Size = new System.Drawing.Size(171, 43);
+            this.btnThemThuoc.Size = new System.Drawing.Size(150, 43);
             this.btnThemThuoc.TabIndex = 3;
             this.btnThemThuoc.Text = "Thêm Vào Đơn";
             this.btnThemThuoc.UseVisualStyleBackColor = false;
@@ -67,9 +70,9 @@
             this.btnXuatDonThuoc.BackColor = System.Drawing.Color.DodgerBlue;
             this.btnXuatDonThuoc.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnXuatDonThuoc.ForeColor = System.Drawing.Color.Black;
-            this.btnXuatDonThuoc.Location = new System.Drawing.Point(490, 293);
+            this.btnXuatDonThuoc.Location = new System.Drawing.Point(198, 293);
             this.btnXuatDonThuoc.Name = "btnXuatDonThuoc";
-            this.btnXuatDonThuoc.Size = new System.Drawing.Size(171, 43);
+            this.btnXuatDonThuoc.Size = new System.Drawing.Size(150, 43);
             this.btnXuatDonThuoc.TabIndex = 4;
             this.btnXuatDonThuoc.Text = "Xuất Đơn Thuốc";
             this.btnXuatDonThuoc.UseVisualStyleBackColor = false;
@@ -80,7 +83,7 @@
             this.lblGiaThuoc.AutoSize = true;
             this.lblGiaThuoc.Font = new System.Drawing.Font("Arial", 12F, System.Drawing.FontStyle.Bold);
             this.lblGiaThuoc.ForeColor = System.Drawing.Color.Black;
-            this.lblGiaThuoc.Location = new System.Drawing.Point(30, 358);
+            this.lblGiaThuoc.Location = new System.Drawing.Point(34, 358);
             this.lblGiaThuoc.Name = "lblGiaThuoc";
             this.lblGiaThuoc.Size = new System.Drawing.Size(234, 24);
             this.lblGiaThuoc.TabIndex = 5;
@@ -103,20 +106,60 @@
             this.btnMoKhoThuoc.BackColor = System.Drawing.Color.DodgerBlue;
             this.btnMoKhoThuoc.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnMoKhoThuoc.ForeColor = System.Drawing.Color.Black;
-            this.btnMoKhoThuoc.Location = new System.Drawing.Point(198, 398);
+            this.btnMoKhoThuoc.Location = new System.Drawing.Point(38, 400);
             this.btnMoKhoThuoc.Name = "btnMoKhoThuoc";
-            this.btnMoKhoThuoc.Size = new System.Drawing.Size(366, 37);
+            this.btnMoKhoThuoc.Size = new System.Drawing.Size(200, 43);
             this.btnMoKhoThuoc.TabIndex = 6;
             this.btnMoKhoThuoc.Text = "Quản Lý Kho Thuốc";
             this.btnMoKhoThuoc.UseVisualStyleBackColor = false;
             this.btnMoKhoThuoc.Click += new System.EventHandler(this.btnMoKhoThuoc_Click);
+            // 
+            // chkVip
+            // 
+            this.chkVip.AutoSize = true;
+            this.chkVip.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(163)));
+            this.chkVip.Location = new System.Drawing.Point(380, 293);
+            this.chkVip.Name = "chkVip";
+            this.chkVip.Size = new System.Drawing.Size(193, 22);
+            this.chkVip.TabIndex = 7;
+            this.chkVip.Text = "Plugin: Khách hàng VIP (-10%)";
+            this.chkVip.UseVisualStyleBackColor = true;
+            this.chkVip.CheckedChanged += new System.EventHandler(this.CheckBoxPlugin_CheckedChanged);
+            // 
+            // chkFestival
+            // 
+            this.chkFestival.AutoSize = true;
+            this.chkFestival.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(163)));
+            this.chkFestival.Location = new System.Drawing.Point(380, 319);
+            this.chkFestival.Name = "chkFestival";
+            this.chkFestival.Size = new System.Drawing.Size(188, 22);
+            this.chkFestival.TabIndex = 8;
+            this.chkFestival.Text = "Plugin: Giảm giá Lễ hội (-5%)";
+            this.chkFestival.UseVisualStyleBackColor = true;
+            this.chkFestival.CheckedChanged += new System.EventHandler(this.CheckBoxPlugin_CheckedChanged);
+            // 
+            // btnBaoCao
+            // 
+            this.btnBaoCao.BackColor = System.Drawing.Color.Orange;
+            this.btnBaoCao.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnBaoCao.ForeColor = System.Drawing.Color.Black;
+            this.btnBaoCao.Location = new System.Drawing.Point(260, 400);
+            this.btnBaoCao.Name = "btnBaoCao";
+            this.btnBaoCao.Size = new System.Drawing.Size(200, 43);
+            this.btnBaoCao.TabIndex = 9;
+            this.btnBaoCao.Text = "Xem Báo Cáo (Plugin)";
+            this.btnBaoCao.UseVisualStyleBackColor = false;
+            this.btnBaoCao.Click += new System.EventHandler(this.btnBaoCao_Click);
             // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(794, 467);
+            this.ClientSize = new System.Drawing.Size(794, 480);
+            this.Controls.Add(this.btnBaoCao);
+            this.Controls.Add(this.chkFestival);
+            this.Controls.Add(this.chkVip);
             this.Controls.Add(this.btnMoKhoThuoc);
             this.Controls.Add(this.lblGiaThuoc);
             this.Controls.Add(this.btnXuatDonThuoc);
@@ -141,5 +184,8 @@
         private System.Windows.Forms.Label lblGiaThuoc;
         private System.Windows.Forms.ListBox lstDanhSachThuoc;
         private System.Windows.Forms.Button btnMoKhoThuoc;
+        private System.Windows.Forms.CheckBox chkVip;
+        private System.Windows.Forms.CheckBox chkFestival;
+        private System.Windows.Forms.Button btnBaoCao;
     }
 }
