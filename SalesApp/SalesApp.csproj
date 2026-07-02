@@ -153,7 +153,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="DataAccess\DatabaseHelper.cs" />
+    <Compile Include="Plugins\FestivalDiscountPlugin.cs" />
     <Compile Include="Plugins\IDiscountPlugin.cs" />
+    <Compile Include="Plugins\IReportPlugin.cs" />
+    <Compile Include="Plugins\RevenueReportPlugin.cs" />
     <Compile Include="Plugins\VipCustomerPlugin.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -178,6 +181,9 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
+    <EmbeddedResource Include="UI\Form1.resx">
+      <DependentUpon>Form1.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\Form2.resx">
       <DependentUpon>Form2.cs</DependentUpon>
     </EmbeddedResource>

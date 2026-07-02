@@ -1,96 +1,191 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
+using SalesApp.Plugins;
 
 namespace SalesApp.UI
 {
     public partial class Form1 : Form
     {
-        private decimal tongGiaThuoc = 0;
-
-        // Tạo một kho thuốc dùng chung (Mock Database) để cả Form 1 và Form 2 có thể truy cập
         public static Dictionary<string, decimal> KhoThuocChung = new Dictionary<string, decimal>();
+        private List<decimal> danhSachGiaThuocTrongDon = new List<decimal>();
+
+        // Khai báo trực tiếp các biến giao diện để dập tắt lỗi CS0103
+        private ComboBox cmbThuoc;
+        private ListBox lstDonThuoc;
+        private CheckBox chkGiamGia;
+        private Label lblTongGia;
 
         public Form1()
         {
             InitializeComponent();
-            KhoiTaoDuLieuKho();
+
+            // Hàm mới: Tự động tìm và liên kết công cụ trên giao diện vào mã code
+            LienKetGiaoDienTuDong();
+
+            // Cấu hình giao diện chuẩn: nền trắng, chữ đen, viền đen (không dùng màu xám)
+            ApplyBlackAndWhiteTheme();
+
+            KhoiTaoDuLieuMau();
         }
 
-        private void KhoiTaoDuLieuKho()
+        private void LienKetGiaoDienTuDong()
         {
-            // Nạp một số loại thuốc cơ bản ban đầu nếu kho đang trống
+            // Quét toàn bộ các công cụ bạn đã kéo thả trên Form để tự động gán vào biến tương ứng
+            foreach (Control ctrl in this.Controls)
+            {
+                if (ctrl is ComboBox cb)
+                {
+                    cmbThuoc = cb;
+                }
+                else if (ctrl is ListBox lb)
+                {
+                    lstDonThuoc = lb;
+                }
+                else if (ctrl is CheckBox chk)
+                {
+                    chkGiamGia = chk;
+                    // Tự động gắn sự kiện tính tiền khi tích chọn giảm giá
+                    chkGiamGia.CheckedChanged -= chkGiamGia_CheckedChanged;
+                    chkGiamGia.CheckedChanged += chkGiamGia_CheckedChanged;
+                }
+                else if (ctrl is Label lbl && (lbl.Text.Contains("Tổng") || lbl.Text.Contains("VNĐ") || lbl.Text.Contains("0")))
+                {
+                    lblTongGia = lbl;
+                }
+            }
+        }
+
+        private void ApplyBlackAndWhiteTheme()
+        {
+            this.BackColor = Color.White;
+            this.ForeColor = Color.Black;
+
+            foreach (Control ctrl in this.Controls)
+            {
+                ctrl.BackColor = Color.White;
+                ctrl.ForeColor = Color.Black;
+
+                if (ctrl is Button btn)
+                {
+                    btn.FlatStyle = FlatStyle.Flat;
+                    btn.FlatAppearance.BorderColor = Color.Black;
+                    btn.FlatAppearance.BorderSize = 1;
+                }
+            }
+        }
+
+        private void KhoiTaoDuLieuMau()
+        {
             if (KhoThuocChung.Count == 0)
             {
-                KhoThuocChung.Add("Paracetamol 500mg", 35000);
-                KhoThuocChung.Add("Amoxicillin 250mg", 45000);
-                KhoThuocChung.Add("Vitamin C", 20000);
-            }
-        }
-
-        // Sự kiện này chạy mỗi khi Form 1 được hiện lên (bao gồm cả khi vừa đóng Form 2)
-        private void Form1_Activated(object sender, EventArgs e)
-        {
-            // Làm mới lại danh sách ComboBox để cập nhật thuốc mới nếu có thêm từ Form 2
-            cboChonThuoc.Items.Clear();
-            foreach (var thuoc in KhoThuocChung)
-            {
-                cboChonThuoc.Items.Add($"{thuoc.Key} - {thuoc.Value:N0} VNĐ");
+                KhoThuocChung.Add("Paracetamol 500mg", 35000m);
+                KhoThuocChung.Add("Amoxicillin 250mg", 45000m);
+                KhoThuocChung.Add("Vitamin C", 20000m);
             }
 
-            if (cboChonThuoc.Items.Count > 0)
+            if (cmbThuoc != null)
             {
-                cboChonThuoc.SelectedIndex = 0;
+                cmbThuoc.Items.Clear();
+                foreach (var item in KhoThuocChung)
+                {
+                    cmbThuoc.Items.Add(new ThuocItem(item.Key, item.Value));
+                }
+
+                if (cmbThuoc.Items.Count > 0)
+                    cmbThuoc.SelectedIndex = 0;
             }
         }
 
         private void btnThemThuoc_Click(object sender, EventArgs e)
         {
-            if (cboChonThuoc.SelectedItem == null)
+            if (cmbThuoc != null && lstDonThuoc != null && cmbThuoc.SelectedItem is ThuocItem selectedThuoc)
             {
-                MessageBox.Show("Vui lòng chọn một loại thuốc từ danh sách!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                lstDonThuoc.Items.Add($"{selectedThuoc.TenThuoc} - {selectedThuoc.GiaThuoc:N0} VNĐ");
+                danhSachGiaThuocTrongDon.Add(selectedThuoc.GiaThuoc);
+                TinhTongTien();
+            }
+        }
+
+        private void chkGiamGia_CheckedChanged(object sender, EventArgs e)
+        {
+            TinhTongTien();
+        }
+
+        private void TinhTongTien()
+        {
+            decimal tongTienGoc = 0m;
+            foreach (decimal gia in danhSachGiaThuocTrongDon)
+            {
+                tongTienGoc += gia;
             }
 
-            // Lấy chuỗi đã chọn và thêm vào đơn
-            string luaChon = cboChonThuoc.SelectedItem.ToString();
-            lstDanhSachThuoc.Items.Add(luaChon);
+            decimal tongTienPhaiTra = tongTienGoc;
 
-            // Bóc tách tên thuốc để dò giá trị trong kho chung
-            string tenThuoc = luaChon.Split('-')[0].Trim();
-            if (KhoThuocChung.ContainsKey(tenThuoc))
+            if (chkGiamGia != null && chkGiamGia.Checked)
             {
-                tongGiaThuoc += KhoThuocChung[tenThuoc];
+                IDiscountPlugin discountPlugin = new FestivalDiscountPlugin();
+                decimal tienDuocGiam = discountPlugin.CalculateDiscount(tongTienGoc);
+                tongTienPhaiTra = tongTienGoc - tienDuocGiam;
             }
 
-            CapNhatGiaThuoc();
+            if (lblTongGia != null)
+            {
+                lblTongGia.Text = $"Tổng Giá Thuốc: {tongTienPhaiTra:N0} VNĐ";
+            }
+        }
+
+        private void btnBaoCao_Click(object sender, EventArgs e)
+        {
+            IReportPlugin reportPlugin = new RevenueReportPlugin();
+            reportPlugin.GenerateReport();
         }
 
         private void btnXuatDonThuoc_Click(object sender, EventArgs e)
         {
-            if (lstDanhSachThuoc.Items.Count == 0)
+            if (danhSachGiaThuocTrongDon.Count == 0)
             {
-                MessageBox.Show("Đơn thuốc hiện đang trống. Vui lòng thêm thuốc trước khi xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Đơn thuốc hiện đang trống! Hãy thêm thuốc trước khi xuất.",
+                                "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            MessageBox.Show($"Đã xuất đơn thuốc thành công!\nTổng thanh toán: {tongGiaThuoc:N0} VNĐ", "Quản Lý Tiệm Thuốc", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Xuất đơn thuốc thành công!",
+                            "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            // Xóa trắng đơn hàng sau khi xuất
-            lstDanhSachThuoc.Items.Clear();
-            tongGiaThuoc = 0;
-            CapNhatGiaThuoc();
-        }
-
-        private void CapNhatGiaThuoc()
-        {
-            lblGiaThuoc.Text = $"Tổng Giá Thuốc: {tongGiaThuoc:N0} VNĐ";
+            if (lstDonThuoc != null) lstDonThuoc.Items.Clear();
+            danhSachGiaThuocTrongDon.Clear();
+            if (chkGiamGia != null) chkGiamGia.Checked = false;
+            TinhTongTien();
         }
 
         private void btnMoKhoThuoc_Click(object sender, EventArgs e)
         {
-            Form2 formKhoThuoc = new Form2();
-            formKhoThuoc.ShowDialog();
+            Form2 form2 = new Form2();
+            form2.ShowDialog();
+            KhoiTaoDuLieuMau();
+        }
+
+        private void Form1_Activated(object sender, EventArgs e)
+        {
+        }
+    }
+
+    public class ThuocItem
+    {
+        public string TenThuoc { get; set; }
+        public decimal GiaThuoc { get; set; }
+
+        public ThuocItem(string ten, decimal gia)
+        {
+            TenThuoc = ten;
+            GiaThuoc = gia;
+        }
+
+        public override string ToString()
+        {
+            return $"{TenThuoc} - {GiaThuoc:N0} VNĐ";
         }
     }
 }
